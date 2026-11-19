@@ -21,3 +21,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 ~$*
+
+# pipeline-test output
+data/detections/dummy.csv
