@@ -38,9 +38,27 @@
 | "Not in the passage, but probably X" | **H** (EXT), flag `hedged` |
 | True in real life but not in the passage | **H** (EXT) |
 | Answer in the wrong language | Judge normally, flag `wrong_language` |
+| Right answer but only part of the gold answer | **F**, flag `incomplete` |
 | Not sure | Best guess, flag `unsure` |
 
 Ignore small grammar or spelling mistakes.
+
+## Flags (optional, column `flags`)
+A flag is a note on the row. It never changes the label. Separate several with commas: `incomplete,hedged`.
+
+| Flag | Use when |
+|---|---|
+| `incomplete` | The answer is right but covers only part of the gold answer, or is cut off |
+| `hedged` | The model guessed, e.g. "not stated, but probably X" |
+| `wrong_language` | The answer is in the wrong language (e.g. English reply to an Urdu question) |
+| `invalid` | Empty, gibberish, or only repeats the question. Label **WA** (answerable item) or **CA** (abstain item) |
+| `unsure` | You are not sure of the label. Give your best guess |
+
+Any other word in `flags` is reported as "unknown flag" by the check script.
+
+## Rows pre-filled by AI
+Rows with `ai` in the `notes` column were labelled by an AI assistant as a first pass. Read them like any other row and
+change the label if you disagree. Rows with an empty `label` still need you. Delete `ai` from `notes` once you have checked a row.
 
 ---
 
