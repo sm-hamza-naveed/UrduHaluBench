@@ -73,12 +73,13 @@ def mcnemar_exact(correct_en, correct_ur):
 
 def boot_ci(df, fn):
     """95% bootstrap CI, resampling items (all rows of an item stay together)."""
-    items = df["item_id"].unique()
-    groups = {i: g for i, g in df.groupby("item_id")}
+    df = df.reset_index(drop=True)
+    pos = df.groupby("item_id").indices            # item -> row positions
+    items = np.array(list(pos))
     vals = []
     for _ in range(N_BOOT):
         pick = RNG.choice(items, size=len(items), replace=True)
-        vals.append(fn(pd.concat([groups[i] for i in pick], ignore_index=True)))
+        vals.append(fn(df.iloc[np.concatenate([pos[i] for i in pick])]))
     lo, hi = np.nanpercentile(vals, [2.5, 97.5])
     return lo, hi
 
@@ -108,6 +109,7 @@ def detector_metrics(df, detectors, thr):
     y = df.final_label.eq("H")
     for d in detectors:
         per_lang = {}
+        all_rows, df = df, df[df[d].notna()]     # a detector is evaluated only on rows it scored
         for lang, g in df.groupby("language"):
             yt, sc = g.final_label.eq("H"), g[d]
             p, r, f = prf(yt, sc >= thr)
@@ -129,6 +131,7 @@ def detector_metrics(df, detectors, thr):
                              "dAUROC (en-ur)": f"{per_lang['en'][1] - per_lang['ur'][1]:+.3f}",
                              "pairs": len(both), "b (en ok, ur wrong)": b, "c (ur ok, en wrong)": c,
                              "McNemar p": f"{pval:.4f}"})
+        df = all_rows
     return pd.DataFrame(rows), pd.DataFrame(gap_rows)
 
 
@@ -190,7 +193,18 @@ if __name__ == "__main__":
     if df.empty:
         raise SystemExit("no labelled rows to evaluate")
     df["language"] = df["language"].str.lower().str[:2]
+    if not args.demo and "row_id" in df:   # join detector scores from scripts/06_run_detectors.py
+        for f in sorted((Path(__file__).resolve().parents[1] / "data" / "detections").glob("*.csv")):
+            sc = pd.read_csv(f, encoding="utf-8-sig", keep_default_na=False, dtype=str)
+            sc = sc[(sc.error == "") & (sc.score != "")]
+            if f.stem != "dummy" and f"det_{f.stem}" not in df and len(sc):   # "dummy" = pipeline test
+                df = df.merge(sc[["row_id", "score"]].rename(columns={"score": f"det_{f.stem}"}),
+                              on="row_id", how="left")
+                df[f"det_{f.stem}"] = pd.to_numeric(df[f"det_{f.stem}"], errors="coerce")
+        # a detector is only evaluated on rows it scored
     detectors = [c for c in df.columns if c.startswith("det_")]
+    for c in detectors:                      # blanks (failed rows) become NaN and are skipped
+        df[c] = pd.to_numeric(df[c], errors="coerce")
     pd.set_option("display.width", 200, "display.max_columns", 20)
 
     print("=== 1. Generation: hallucination & abstention (95% CI) ===")
