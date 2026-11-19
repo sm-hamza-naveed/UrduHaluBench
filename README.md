@@ -72,7 +72,7 @@ Guides: [`docs/HOW_TO_ANNOTATE.md`](docs/HOW_TO_ANNOTATE.md) (short) and [`docs/
 
 Metrics ([`scripts/05_evaluate.py`](scripts/05_evaluate.py)), each with bootstrap 95% confidence intervals:
 - **Generation:** hallucination rate, abstention recall, over-refusal rate — per model and language.
-- **Detectors** (planned: HHEM, RAGAS faithfulness, LLM-as-judge): precision, recall, F1, AUROC.
+- **Detectors** (HHEM, RAGAS-style faithfulness, LLM-as-judge, run by [`scripts/06_run_detectors.py`](scripts/06_run_detectors.py)): precision, recall, F1, AUROC.
 - **English–Urdu gap:** ΔF1 / ΔAUROC with McNemar's exact test on paired items.
 
 ---
@@ -87,7 +87,8 @@ UrduHaluBench/
 │   ├── 03_generate.py            run a model over the benchmark (API / Hugging Face / dummy)
 │   ├── prompts.py                the fixed English and Urdu prompts
 │   ├── 04_annotation_sheets.py   build / check the annotation sheet
-│   └── 05_evaluate.py            compute all metrics
+│   ├── 05_evaluate.py            compute all metrics
+│   └── 06_run_detectors.py       score every answer with HHEM / LLM judge / RAGAS-style faithfulness
 ├── notebooks/run_open_models.ipynb   Colab notebook for Qwen and Llama
 ├── data/
 │   ├── benchmark/                benchmark_v1 … v5 (released)
@@ -130,6 +131,9 @@ python scripts/04_annotation_sheets.py build
 python scripts/04_annotation_sheets.py check
 
 # 5. metrics
+python scripts/06_run_detectors.py --detector llm_judge --provider anthropic --model claude-sonnet-5-5
+python scripts/06_run_detectors.py --detector ragas_style --provider anthropic --model claude-sonnet-5-5
+python scripts/06_run_detectors.py --detector hhem        # GPU recommended, see docs/running_detectors.md
 python scripts/05_evaluate.py
 python scripts/05_evaluate.py --demo      # example output on synthetic data
 ```
