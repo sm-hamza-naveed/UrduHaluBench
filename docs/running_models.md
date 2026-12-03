@@ -45,7 +45,7 @@ Run every model with `--pilot` before the full benchmark. That gives 60 answers 
 3. Haiku is the cheapest Claude model. For a stronger one use `--model claude-sonnet-5-5 --name claude-sonnet` (more expensive). If a model refuses the fixed temperature setting, the script notices and switches to its default automatically — mention that in the paper.
 
 ### Qwen3-8B and Llama-3.1-8B (on Colab)
-Open `notebooks/run_open_models.ipynb` in Google Colab and follow the cells (T4 GPU, Drive folder, Hugging Face token). About 5 minutes per model for the pilot.
+Open `notebooks/run_open_models.ipynb` in Google Colab and follow the cells (T4 GPU, Hugging Face token; the notebook clones the repository from GitHub). About 5 minutes per model for the pilot.
 
 ### Check the pilot answers
 Open the four files in `data/generations/` and read ~10 answers per model:
