@@ -1,0 +1,7 @@
+﻿model,language,F,H,CA,WA,H: INT,H: EXT,H: untyped
+claude-haiku,English,232,15,89,14,1,14,0
+claude-haiku,Urdu,221,25,86,18,6,19,0
+llama3.1-8b,English,221,17,89,23,1,16,0
+llama3.1-8b,Urdu,202,46,68,34,8,38,0
+qwen3-8b,English,236,25,81,8,1,24,0
+qwen3-8b,Urdu,176,47,77,50,18,29,0
