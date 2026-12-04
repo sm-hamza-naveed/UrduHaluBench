@@ -13,3 +13,6 @@ anthropic
 # transformers
 # accelerate
 # bitsandbytes
+
+# results report figures (07_results_report.py)
+matplotlib
