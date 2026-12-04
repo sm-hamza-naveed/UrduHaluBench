@@ -89,7 +89,7 @@ class LLM:
         else:
             from openai import OpenAI
             self.client = OpenAI(base_url=base_url) if base_url else OpenAI()
-            self.reasoning = bool(re.match(r"^(gpt-5|o\d)", model))
+            self.reasoning = bool(re.match(r"^(gpt-[5-9]|o\d)", model))
 
     def __call__(self, system: str, user: str, max_tokens: int = 600) -> str:
         for attempt in range(6):
@@ -108,11 +108,16 @@ class LLM:
                 kw = dict(model=self.model, messages=[{"role": "system", "content": system},
                                                       {"role": "user", "content": user}])
                 if self.reasoning:
-                    kw["max_completion_tokens"] = 2000
+                    kw["max_completion_tokens"] = 4000   # reasoning tokens count against this
                 else:
                     kw.update(temperature=0.0, max_tokens=max_tokens, seed=0)
                 return self.client.chat.completions.create(**kw).choices[0].message.content or ""
             except Exception as e:
+                if self.provider == "openai" and not self.reasoning and any(
+                        k in str(e) for k in ("max_tokens", "max_completion_tokens", "temperature", "seed")):
+                    print("  model rejects temperature/max_tokens - switching to reasoning-model parameters")
+                    self.reasoning = True
+                    continue
                 if self.provider == "anthropic" and self.use_temperature and "temperature" in str(e).lower():
                     print("  model does not accept temperature - using its default sampling")
                     self.use_temperature = False
