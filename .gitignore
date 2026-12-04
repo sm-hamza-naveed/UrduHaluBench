@@ -24,3 +24,13 @@ Thumbs.db
 
 # pipeline-test output
 data/detections/dummy.csv
+
+# --- LaTeX build files ---
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.synctex.gz
+paper/*.pdf
+IEEEtran.cls
