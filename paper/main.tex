@@ -33,204 +33,205 @@ sohailahmedm04@gmail.com}
 \maketitle
 
 \begin{abstract}
-Retrieval-augmented generation (RAG) systems are expected to answer only from retrieved evidence and to abstain when the evidence is insufficient, yet hallucination and abstention have been studied almost entirely in English. We present UrduHaluBench, a parallel English--Urdu benchmark of 350 items (245 answerable, 105 that require abstention) built from UQA, SQuAD 2.0 and LEGAL-UQA, and use it to ask whether LLMs hallucinate and abstain differently in Urdu, and whether English hallucination detectors transfer to Urdu. We collect 2,100 answers from Claude Haiku 5.5, Llama-3.1-8B-Instruct and Qwen3-8B, label each against its passage, and score every answer with HHEM-2.1-Open, a RAGAS-style faithfulness metric and an LLM judge. Urdu raises the hallucination rate of Llama from 4.9\% to 13.1\% and of Qwen from 7.1\% to 13.4\%, and lowers Llama's abstention recall from 84.8\% to 64.8\%; Claude Haiku changes less (4.3\% to 7.1\%). Among detectors, only HHEM clearly loses ranking ability in Urdu (AUROC 0.777 to 0.653), while LLM-based detectors show no significant drop, and the choice of judge model matters more than the language. We release the benchmark, answers, labels, detector scores and code.
+Retrieval-augmented generation (RAG) systems should answer only from retrieved evidence and abstain when it is insufficient, yet hallucination and abstention have been studied almost entirely in English. We present UrduHaluBench, a parallel English--Urdu benchmark of 350 passage-grounded, short-answer questions (245 answerable, 105 requiring abstention) built from UQA, SQuAD 2.0 and LEGAL-UQA. It tests the generation step of RAG with the evidence supplied; retrieval is not evaluated. We collect 2,100 answers from Claude Haiku 5.5, Llama-3.1-8B-Instruct and Qwen3-8B, label each against its passage (mostly with an LLM assistant, partly re-checked by hand, with no second independent annotator), and score every answer with three detectors: HHEM-2.1-Open, a RAGAS-style faithfulness metric and an LLM judge. Urdu raises the pooled hallucination rate from 5.4\% to 11.2\% (paired gap +5.8 points, 95\% CI 3.7 to 7.8), and the gap is positive for every model. Abstention degrades mainly on on-topic unanswerable questions (Llama: 80.0\% to 50.7\%). Among detectors, only HHEM clearly loses ranking ability in Urdu (AUROC 0.777 to 0.653); the two LLM judges, both from one provider and prompted in English, show no significant drop. We release the benchmark, answers, labels, detector scores and code.
 \end{abstract}
 
 \begin{IEEEkeywords}
 hallucination, retrieval-augmented generation, Urdu, low-resource languages, abstention, benchmark, hallucination detection
 \end{IEEEkeywords}
 
-%% ------------------------------------------------------------------
 \section{Introduction}
-Retrieval-augmented generation (RAG) \cite{lewis2020rag} grounds a language model's answer in retrieved passages and is a common way to deploy LLMs over private or domain documents. A RAG system is useful only if it is \textit{faithful}: it should answer from the retrieved evidence and say so when the evidence does not contain the answer. Unsupported content, usually called hallucination \cite{ji2023survey}, is especially costly in legal, medical and public-service question answering.
+Retrieval-augmented generation (RAG) \cite{lewis} grounds the answer of a large language model (LLM) in retrieved passages and is a common way to deploy LLMs over private or domain documents. A RAG system is useful only if it is \textit{faithful}: it should answer from the retrieved evidence and say so when the evidence does not contain the answer. Unsupported content, usually called hallucination \cite{ji}, is especially costly in legal, medical and public-service question answering.
 
-Almost all work on this problem is in English. Benchmarks such as RAGTruth \cite{niu2024ragtruth} and the English--Chinese Bi'an benchmark \cite{jiang2025bian} measure how well detectors find unsupported content, and widely used detectors such as HHEM \cite{vectara2024hhem}, RAGAS faithfulness \cite{es2024ragas} and LLM-as-a-judge \cite{zheng2023judge} were developed and validated in English. Urdu is spoken by well over a hundred million people, but, to our knowledge, no benchmark measures, on parallel data, how often LLMs hallucinate or abstain in Urdu RAG, or whether the detectors used to catch hallucinations still work there. Lexical-overlap metrics such as ROUGE and METEOR, which are often used to score generated answers, cannot tell whether an answer is supported by its passage.
+Almost all work on this problem is in English. Benchmarks such as RAGTruth \cite{niu} and the English--Chinese Bi'an benchmark \cite{jiang} measure how well detectors find unsupported content, and widely used detectors such as the Hughes Hallucination Evaluation Model (HHEM) \cite{vectara}, RAGAS faithfulness \cite{es} and LLM-as-a-judge \cite{zheng} were developed and validated in English. Urdu is spoken by well over a hundred million people, but to our knowledge no benchmark measures, on parallel data, how often LLMs hallucinate or abstain in Urdu RAG, or whether the detectors used to catch hallucinations still work there. Lexical-overlap metrics such as ROUGE \cite{lin} and METEOR \cite{banerjee}, which are often used to score generated answers, cannot tell whether an answer is supported by its passage.
 
-We therefore build UrduHaluBench and ask three research questions. \textbf{RQ1:} do LLMs hallucinate more in Urdu than in English on the same RAG task? \textbf{RQ2:} do they still abstain when the passage lacks the answer? \textbf{RQ3:} do English-built hallucination detectors keep their accuracy on Urdu? Our contributions are: (i) a parallel English--Urdu RAG benchmark whose items include unanswerable and wrong-context cases; (ii) 2,100 labelled answers from three LLMs; (iii) a transfer study of three detector families, reported with confidence intervals and a paired test; and (iv) the released data, labels, detector scores and scripts.
+We therefore build UrduHaluBench and ask three research questions. \textbf{RQ1:} do LLMs hallucinate more in Urdu than in English on the same task? \textbf{RQ2:} do they still abstain when the passage lacks the answer? \textbf{RQ3:} do English-built hallucination detectors keep their accuracy on Urdu? Our contributions are: (i) a parallel English--Urdu benchmark whose items include unanswerable and wrong-context cases; (ii) 2,100 labelled answers from three LLMs; (iii) a transfer study of three detector families, reported with confidence intervals, paired tests and threshold-free metrics; and (iv) the released data, labels, detector scores and scripts.
 
-%% ------------------------------------------------------------------
+\textbf{Scope.} We study the generation step of RAG: given a question and a passage that is already supplied, does the model answer faithfully or abstain? Answers are one sentence long. We do not evaluate retrieval quality, document ranking, long-form generation or a complete deployed RAG pipeline, so the findings describe passage-grounded short-answer question answering and not Urdu RAG as a whole.
+
 \section{Literature Review}
-\textbf{Hallucination in NLG and RAG.} Surveys distinguish \textit{intrinsic} hallucination, which contradicts the source, from \textit{extrinsic} hallucination, which adds unverifiable content \cite{ji2023survey}. We use the same two types when we label hallucinated answers. RAGTruth \cite{niu2024ragtruth} provides word-level hallucination annotations for RAG outputs in English, and Bi'an \cite{jiang2025bian} offers a bilingual (English--Chinese) benchmark for judging RAG hallucination together with fine-tuned judge models. Neither covers Urdu, and neither tests abstention.
+\textbf{Hallucination in natural language generation and RAG.} Surveys distinguish \textit{intrinsic} hallucination, which contradicts the source, from \textit{extrinsic} hallucination, which adds unverifiable content \cite{ji}. We use the same two types (INT and EXT) when we label hallucinated answers. RAGTruth \cite{niu} provides word-level hallucination annotations for RAG outputs in English, and Bi'an \cite{jiang} offers a bilingual (English--Chinese) benchmark for judging RAG hallucination together with fine-tuned judge models. Neither covers Urdu, and neither tests abstention.
 
-\textbf{Detectors.} HHEM-2.1-Open \cite{vectara2024hhem} is a small open classifier that scores whether a hypothesis is consistent with a premise. RAGAS faithfulness \cite{es2024ragas} splits an answer into claims and checks each against the context with an LLM. LLM-as-a-judge \cite{zheng2023judge} prompts a strong model to grade an answer directly. All three were designed and tested mainly on English.
+\textbf{Detectors.} HHEM-2.1-Open \cite{vectara} is a small open classifier that scores whether a hypothesis is consistent with a premise. RAGAS faithfulness \cite{es} splits an answer into claims and checks each against the context with an LLM. LLM-as-a-judge \cite{zheng} prompts a strong model to grade an answer directly. All three were designed and tested mainly on English.
 
-\textbf{Urdu resources.} UQA \cite{arif2024uqa} is a machine translation of SQuAD 2.0 \cite{rajpurkar2018squad2} into Urdu, and LEGAL-UQA \cite{faisal2024legaluqa} provides 619 parallel English--Urdu question--answer pairs on the Constitution of Pakistan. We build on both because they give aligned English and Urdu passages and questions.
+\textbf{Urdu resources.} UQA \cite{arif} is a machine translation of SQuAD 2.0 \cite{rajpurkar} into Urdu, and LEGAL-UQA \cite{faisal} provides 619 parallel English--Urdu question--answer pairs on the Constitution of Pakistan. We build on both because they give aligned English and Urdu passages and questions.
 
-%% ------------------------------------------------------------------
 \section{Method}
 \subsection{Benchmark construction}
-UrduHaluBench has 350 items, each available in English and Urdu with the same passage and question, so a difference in behaviour can be attributed to the language. We sampled 250 items from UQA and its English counterpart SQuAD 2.0 (175 answerable and 75 unanswerable questions whose passage is on topic but lacks the answer), covering all 35 topics, and 100 items from LEGAL-UQA (70 answerable and 30 \textit{wrong-context} items, where the passage is replaced by an unrelated constitutional article). In total 245 items require an answer and 105 (30\%) require abstention. Sampling uses fixed random seeds. All wrong-context items were checked by hand, and two that still allowed an answer were replaced. Passages average about 770 characters in English and 690 in Urdu.
+UrduHaluBench has 350 items, each available in English and Urdu with the same passage and question, so a difference in behaviour can be attributed to the language. The full item list (identifiers, source, condition, and both language versions) is released as \texttt{data/benchmark/benchmark\_v1.csv}, and \texttt{scripts/02\_sample\_benchmark.py} reproduces the sample. Sampling used a fixed random seed (42), one question per passage, a round-robin over the 35 UQA topics, and length caps on the English passage (2,000 characters for UQA, 2,500 for LEGAL-UQA). We sampled 250 items from UQA and its English counterpart SQuAD 2.0 (175 answerable and 75 unanswerable questions whose passage is on topic but lacks the answer) and 100 items from LEGAL-UQA (70 answerable and 30 \textit{wrong-context} items, where the passage is replaced by an unrelated constitutional article). In total 245 items require an answer and 105 (30\%) require abstention. All wrong-context items were checked by hand, and two that still allowed an answer were replaced.
 
-Because the Urdu side of UQA is machine translated, a bilingual review checked the 250 UQA items. Serious translation errors (2.8\%) and \texttt{<unk>} artefacts (1.2\%) were replaced, a further 5.6\% had minor errors that left the meaning recoverable and were kept, and no unanswerable question became answerable through translation.
+\subsection{Alignment and translation check}
+English and Urdu versions are aligned by construction: UQA is a machine translation of SQuAD 2.0, so each Urdu passage, question and gold answer is the translation of the English one, and LEGAL-UQA provides parallel pairs. Because machine translation can change the information in a passage, the 250 UQA items were checked. Automatic checks tested that the Urdu gold answer occurs in the Urdu passage, that numbers in the English answer occur in the Urdu answer, that the Urdu/English length ratio of passages is plausible (flagged below 0.8 or above 1.5), the share of untranslated Latin characters, and the machine-translation artefact \texttt{\textless\{\}unk\textgreater\{\}}. A bilingual reader then compared English and Urdu for all 75 unanswerable questions, all 175 answerable gold-answer pairs, 45 randomly chosen answerable questions and every flagged passage. Seven items (2.8\%) had serious translation errors and three (1.2\%) had \texttt{\textless\{\}unk\textgreater\{\}} artefacts; these were replaced. Fourteen items (5.6\%) had minor errors that left the meaning recoverable and were kept, and no unanswerable question became answerable through translation. The notes of this check are released (\texttt{docs/translation\_check\_v1.md}). The check shows that the answer is still available in the Urdu passage; it cannot prove that both passages carry exactly the same information. Urdu passages are shorter (mean 685 against 774 characters); Section IV-A tests whether length explains the language gap.
+
+\subsection{Abstention conditions}
+Abstention is required in two different situations. In the 75 \textit{on-topic unanswerable} questions (from SQuAD 2.0) the passage is relevant but lacks the answer, so a model must detect missing evidence. In the 30 \textit{wrong-context} items (from LEGAL-UQA) the passage is an unrelated article, so a model must detect a topic mismatch. Both are answered with the same fixed sentence, and we report them separately as well as together.
 
 \subsection{Prompt}
-All models receive one fixed instruction, written in the language of the item: answer using only the passage, use no outside knowledge, reply with a fixed sentence if the passage does not contain the answer, keep the answer to one sentence, and answer in the language of the question. The abstention sentences are ``The passage does not contain the answer.'' and its Urdu counterpart, so abstentions can be recognised exactly.
+All models receive one fixed instruction, written in the language of the item: answer using only the passage, use no outside knowledge, reply with a fixed sentence if the passage does not contain the answer, keep the answer to one sentence, and answer in the language of the question. The abstention sentences are ``The passage does not contain the answer.'' and its Urdu counterpart, so abstentions can be recognised exactly. The English and Urdu templates are in \texttt{scripts/prompts.py}.
 
-%% ------------------------------------------------------------------
 \subsection{Answer generation}
-We generated one answer per item, language and model: Claude Haiku 5.5 through the Anthropic API with default sampling, Qwen3-8B \cite{qwen2025qwen3} with thinking mode off, and Llama-3.1-8B-Instruct \cite{grattafiori2024llama3}. The two open models ran in 4-bit quantisation on a single T4 GPU with greedy decoding. This gives $3 \times 350 \times 2 = 2{,}100$ answers.
+We generated one answer per item, language and model (no repeated sampling), giving 3 $\times$ 350 $\times$ 2 = 2,100 answers, on 12 November 2026. Claude Haiku 5.5 (API identifier \texttt{claude-haiku-5-5}) was queried through the Anthropic API at temperature 0 (dropped where the model rejects it) with a 128-token limit, raised once to 2,048 if the reply was cut off. Qwen3-8B \cite{qwen} (\texttt{Qwen/Qwen3-8B}, thinking mode off) and Llama-3.1-8B-Instruct \cite{llama} (\texttt{meta-llama/Llama-3.1-8B-Instruct}) ran with Hugging Face Transformers in 4-bit NF4 quantisation (float16 compute) on a single T4 GPU, with greedy decoding and a 128-token limit. Library versions were not pinned at run time; they were recorded afterwards (8 December 2026) from the same environments and are listed in \texttt{docs/environment.md}: on Colab, PyTorch 2.14.1 (CUDA 13.0) and Transformers 5.24.1, also used for HHEM; locally, the anthropic 2.8.0 and openai 3.49.0 clients, pandas 3.1.0, NumPy 2.5.4, SciPy 1.18.1 and scikit-learn 1.9.1 for the API calls and statistics. The Colab runtime may have been updated since the November run.
 
 \subsection{Labels}
-Each answer is judged against the passage only, not against real-world truth: \textbf{F} (answered, fully supported), \textbf{H} (hallucinated: any unsupported or contradicting claim, including any answer to an unanswerable question; typed INT if it contradicts the passage and EXT if it adds content), \textbf{CA} (correct abstention) and \textbf{WA} (wrong abstention on an answerable item). Labelling followed a written guideline with a decision procedure and flags for incomplete, hedged and invalid answers. First-pass labels for 2,037 answers (97\%) were assigned by an LLM assistant that applied the guideline, and the first author labelled the other 63 and resolved the six answers that failed automatic consistency checks. Four answers to items marked unanswerable were kept as F because their passages do support the answer. No second annotator has labelled the data yet, so we report no inter-annotator agreement (see Section~IV-C).
+Each answer is judged against the passage only, not against real-world truth: \textbf{F} (answered, fully supported), \textbf{H} (hallucinated: any unsupported or contradicting claim, including any answer to an unanswerable question; typed INT if it contradicts the passage and EXT if it adds content), \textbf{CA} (correct abstention) and \textbf{WA} (wrong abstention on an answerable item). Labelling followed a written guideline (\texttt{docs/annotation\_guideline.md}) with a decision procedure and flags for incomplete, hedged and invalid answers. First-pass labels for 2,037 answers (97\%) were assigned by an LLM assistant that applied the guideline (Claude Opus 5.5, \texttt{claude-opus-5-5}, used interactively in December 2026). About 60--70\% of these labels were then double-checked manually; the check found a few anomalies, which were corrected. The first author labelled the other 63 answers directly and resolved the six answers that failed automatic consistency checks. Four answers to items marked unanswerable were kept as F because their passages do support the answer. The labelling sheet showed the generating model and the language, so labelling was not blind. No second annotator labelled the data, so we report no inter-annotator agreement (Cohen's $\kappa$ \cite{cohen}), and we do not present the labels as independently validated ground truth (Section IV-C).
 
 \subsection{Generation metrics}
 \textit{Hallucination rate} is the share of answers labelled H. \textit{Abstention recall} is CA divided by the number of items that require abstention. \textit{Over-refusal rate} is WA divided by the number of answerable items.
 
 \subsection{Detectors}
-A detector receives the passage, question and answer and returns a score in $[0,1]$, where higher means more likely hallucinated; the positive class is H. We test three families. \textbf{HHEM-2.1-Open} \cite{vectara2024hhem} takes the passage as premise and either the answer alone, HHEM (A), or ``Question: \ldots{} Answer: \ldots'', HHEM (Q+A), as hypothesis, and we use one minus its consistency score. The \textbf{LLM judge} \cite{zheng2023judge} reads the passage, question and answer and returns a hallucination probability from 0 to 100, with the rule that facts absent from the passage count as unsupported. \textbf{RAGAS-style faithfulness} re-implements the method of \cite{es2024ragas} directly: one call extracts claims from the answer, a second call checks each claim against the passage, and the score is one minus the share of supported claims. We write ``RAGAS-style'' because we did not use the RAGAS library. Both LLM-based detectors run with two judges, GPT-6.2 Astra and GPT-4o-mini, neither of which generated answers. The prompts are identical in both languages. An answer that equals the fixed abstention sentence makes no claim and gets score 0 without calling the detector. We report AUROC, which needs no threshold, and precision, recall and F1 at a threshold of 0.5.
+A detector receives the passage, question and answer and returns a score in [0, 1], where higher means more likely hallucinated; the positive class is H. \textbf{HHEM-2.1-Open} \cite{vectara} (checkpoint \texttt{vectara/hallucination\_evaluation\_model}, loaded with Transformers) takes the passage as premise and either the answer alone, HHEM (A), or ``Question: … Answer: …'', HHEM (Q+A), as hypothesis, with no other preprocessing; the score is one minus its consistency output. The \textbf{LLM judge} \cite{zheng} reads the passage, question and answer and returns a JSON object with a hallucination probability from 0 to 100 and a one-sentence reason; its instruction says to use only the passage, to count true but unstated facts as unsupported, and that passage and answer may be English or Urdu. \textbf{RAGAS-style faithfulness} re-implements the method of \cite{es} with two calls: one extracts self-contained claims from the answer, a second marks each claim as supported (1) or not (0) by the passage alone; the score is one minus the share of supported claims, and 0 if no claim is found. We write ``RAGAS-style'' because we did not use the RAGAS library. Both LLM-based detectors run with two judges, GPT-6.2 Astra (\texttt{gpt-6.2-astra}) and GPT-4o-mini (\texttt{gpt-4o-mini}) (OpenAI API, 4 December 2026; temperature 0 and seed 0 where the model accepts them), neither of which generated answers. All prompts are in English for both languages (\texttt{scripts/06\_run\_detectors.py}); this keeps the detector fixed so that only the content language changes, but it is a possible confound (Section IV-C). An answer that equals the fixed abstention sentence makes no claim and gets score 0 without calling the detector. A score of at least 0.5 flags an answer as hallucinated. This threshold is the default decision point of HHEM and the midpoint of the scores; it was not tuned on our data. Because it need not suit every detector, we also report threshold-free AUROC and average precision (AP), and F1 at the threshold that maximises English F1 (F1* in Table\textasciitilde{}IV).
 
 \subsection{Statistics}
-Confidence intervals are 95\% bootstrap intervals \cite{efron1993bootstrap} from 1,000 resamples of whole items, so an item's English and Urdu answers stay together. The English--Urdu gap is the AUROC (or F1) in English minus that in Urdu, with a paired bootstrap interval, so a positive gap means the detector is worse in Urdu. McNemar's exact test \cite{mcnemar1947} compares per-item correctness in the two languages at threshold 0.5.
+Confidence intervals are 95\% percentile bootstrap intervals that resample whole items, so all models and both languages of an item stay together (2,000 resamples for generation metrics, 1,000 for detector metrics). The English--Urdu gap is estimated on paired items. Its p-value comes from a paired sign-flip permutation test on per-item differences (20,000 permutations), and discordant answer pairs per model are also tested with the exact McNemar test \cite{mcnemar}. For a detector, an answer is \textit{correct} when its thresholded flag equals its H label. The unit of the detector McNemar test is the (item, generator) pair, which gives 1,050 pairs per detector that pool the three generators; it asks whether correctness differs between the English and the Urdu answer of the same item and generator. The p-values of the six detector tests are corrected with Holm's method \cite{holm}. This test mixes ranking and calibration, so we judge ranking with AUROC and the paired bootstrap of the English$-$Urdu AUROC difference. We use the mean (not repeated runs) of one generation per item, so intervals reflect item sampling only.
 
-%% ------------------------------------------------------------------
 \section{Results}
 \subsection{Hallucination and abstention (RQ1, RQ2)}
-Urdu answers are hallucinated about twice as often as English ones: 118 of 1,050 answers (11.2\%) against 57 of 1,050 (5.4\%), pooled over the three models. The direction is the same for every model (Table~\ref{tab:gen}, Fig.~\ref{fig:gen}). Llama-3.1-8B rises from 4.9\% to 13.1\%, and its intervals do not overlap. Qwen3-8B rises from 7.1\% to 13.4\% and Claude Haiku from 4.3\% to 7.1\%; for these two the intervals overlap, so the per-model differences are suggestive rather than conclusive. The commercial model has the smallest gap.
+Pooled over the three models, Urdu answers are hallucinated about twice as often as English ones: 11.2\% against 5.4\% (Table\textasciitilde{}I, Fig.\textasciitilde{}1). The paired item-level gap is +5.8 points (95\% CI 3.7 to 7.8; permutation p < 0.001); 81 answer pairs are hallucinated only in Urdu and 20 only in English. The gap is positive for every model: Llama +8.3 [4.6, 11.7], Qwen +6.3 [2.3, 10.3] and Claude Haiku +2.9 [0.9, 5.1] (exact McNemar p < 0.001, 0.001 and 0.021; all remain below 0.05 after Holm correction). The separate English and Urdu intervals in Table\textasciitilde{}I overlap for Claude Haiku and Qwen3, but the paired intervals do not include zero, because the same items are compared. The smallest gap belongs to the commercial model. Excluding Claude Haiku, whose vendor also supplied the labelling assistant, the pooled gap is +7.3 points [4.6, 9.9].
 
-Abstention also changes, and the failure profiles differ. Llama's abstention recall falls from 84.8\% to 64.8\%, so it more often answers when it should refuse. Qwen's recall stays closer (77.1\% to 73.3\%), but its over-refusal rate jumps from 3.3\% to 20.4\%, so in Urdu it refuses about six times as many answerable questions. Claude Haiku is stable on both (recall 84.8\% to 81.9\%, over-refusal 5.7\% to 7.3\%).
+Over-refusal also rises in Urdu (pooled 6.1\% to 13.9\%, gap +7.8 [+4.9, +10.6]), driven by Qwen3 (3.3\% to 20.4\%, gap +17.1 [+11.9, +22.5]); for Llama (+4.5 [$-$0.4, +9.1]) and Claude Haiku (+1.6 [$-$1.6, +5.0]) the intervals include zero. Pooled abstention recall falls from 82.2\% to 73.3\% (gap $-$8.9 [$-$14.0, $-$3.7]), driven by Llama (84.8\% to 64.8\%, $-$20.0 [$-$29.7, $-$10.2]); the changes for Claude Haiku and Qwen3 are not clear-cut. The failure profiles therefore differ: Llama answers when it should refuse, Qwen3 refuses when it should answer, and Claude Haiku changes least.
 
-The kind of hallucination also shifts. In English 54 of 57 hallucinations (95\%) are extrinsic, adding content the passage does not contain. In Urdu 32 of 118 (27\%) are intrinsic: the model gives an answer that distorts or contradicts what the passage says (Table~\ref{tab:labels}).
+Table\textasciitilde{}II separates the two abstention conditions. The language effect is concentrated in on-topic unanswerable questions: pooled recall falls from 76.0\% to 63.1\%, and for Llama from 80.0\% to 50.7\%. Wrong-context items are almost always refused in both languages (97.8\% and 98.9\%). Detecting a topic mismatch is therefore easy for all three models, whereas detecting missing evidence in an on-topic passage is hard and is what degrades in Urdu.
+
+Most hallucinations occur when a model answers an item that required abstention (53 of 57 in English, 83 of 118 in Urdu). Urdu also adds hallucinations on answerable items (35 against 4; pooled rate 4.8\% against 0.5\%, gap +4.2 [2.6, 6.0]). The kind of hallucination also shifts: in English 54 of 57 are extrinsic, adding content the passage does not contain, whereas in Urdu 32 of 118 (27\%) are intrinsic, distorting or contradicting the passage. Counts per label are in \texttt{results/table2\_labels.csv}.
+
+Passage length does not explain the gap. Hallucination is uncorrelated with passage length in both languages ($|r|$ $\leq$ 0.02), the gap appears in all three terciles of English passage length (3.7\% to 11.1\%, 9.4\% to 15.4\% and 3.2\% to 7.2\%), and in the 317 items whose Urdu passage is not longer than the English one the gap is +5.9 points.
 
 \begin{table}[!t]
+\centering
 \caption{Generation results (\%), 95\% CI in brackets}
 \label{tab:gen}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{llccc}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lcccc}
 \hline
-\textbf{Model} & \textbf{Lang.} & \textbf{Halluc. rate} & \textbf{Abst. recall} & \textbf{Over-ref.} \\
+\textbf{Model} & \textbf{Lang.} & \textbf{Halluc. rate} & \textbf{Abst. recall} & \textbf{Over-refusal} \\
 \hline
-Claude Haiku 5.5 & EN & 4.3 [2.3, 6.6] & 84.8 [77.1, 91.3] & 5.7 \\
- & UR & 7.1 [4.6, 9.7] & 81.9 [74.0, 89.0] & 7.3 \\
-Llama-3.1-8B & EN & 4.9 [2.9, 7.1] & 84.8 [77.2, 91.4] & 9.4 \\
- & UR & 13.1 [9.4, 16.6] & 64.8 [55.2, 73.8] & 13.9 \\
-Qwen3-8B & EN & 7.1 [4.6, 10.3] & 77.1 [68.7, 85.3] & 3.3 \\
- & UR & 13.4 [9.7, 17.4] & 73.3 [65.0, 81.7] & 20.4 \\
+Claude Haiku 5.5 & EN & 4.3 [2.3, 6.3] & 84.8 [77.8, 91.0] & 5.7 [3.1, 8.8] \\
+ & UR & 7.1 [4.6, 10.0] & 81.9 [74.3, 88.9] & 7.3 [4.3, 11.0] \\
+Llama-3.1-8B & EN & 4.9 [2.9, 7.1] & 84.8 [77.8, 91.4] & 9.4 [5.9, 13.3] \\
+ & UR & 13.1 [9.7, 16.6] & 64.8 [55.7, 74.0] & 13.9 [9.7, 18.3] \\
+Qwen3-8B & EN & 7.1 [4.6, 10.0] & 77.1 [68.4, 84.9] & 3.3 [1.2, 5.7] \\
+ & UR & 13.4 [10.0, 17.1] & 73.3 [64.6, 81.6] & 20.4 [15.5, 25.8] \\
 \hline
 \end{tabular}
 \end{table}
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.95\columnwidth]{figs/fig1.png}
+\includegraphics[width=\columnwidth]{figs/fig1.png}
 \caption{Hallucination rate by model and language with 95\% confidence intervals.}
 \label{fig:gen}
 \end{figure}
 
 \begin{table}[!t]
-\caption{Label counts per model and language (350 answers each)}
-\label{tab:labels}
 \centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{llcccc}
+\caption{Abstention recall (\%) by condition, English$\rightarrow$Urdu (change in points [95\% CI])}
+\label{tab:cond}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lcc}
 \hline
-\textbf{Model} & \textbf{Lang.} & \textbf{F} & \textbf{H (INT/EXT)} & \textbf{CA} & \textbf{WA} \\
+\textbf{Model} & \textbf{On-topic unanswerable} & \textbf{Wrong-context} \\
 \hline
-Claude Haiku 5.5 & EN & 232 & 15 (1/14) & 89 & 14 \\
- & UR & 221 & 25 (6/19) & 86 & 18 \\
-Llama-3.1-8B & EN & 221 & 17 (1/16) & 89 & 23 \\
- & UR & 202 & 46 (8/38) & 68 & 34 \\
-Qwen3-8B & EN & 236 & 25 (1/24) & 81 & 8 \\
- & UR & 176 & 47 (18/29) & 77 & 50 \\
+Claude Haiku 5.5 & 80.0$\rightarrow$76.0 ($-$4.0 [$-$10.7, +2.7]) & 96.7$\rightarrow$96.7 (+0.0 [+0.0, +0.0]) \\
+Llama-3.1-8B & 80.0$\rightarrow$50.7 ($-$29.3 [$-$42.7, $-$16.0]) & 96.7$\rightarrow$100.0 (+3.3 [+0.0, +10.0]) \\
+Qwen3-8B & 68.0$\rightarrow$62.7 ($-$5.3 [$-$17.3, +6.7]) & 100.0$\rightarrow$100.0 (+0.0 [+0.0, +0.0]) \\
+All three & 76.0$\rightarrow$63.1 ($-$12.9 [$-$19.6, $-$5.8]) & 97.8$\rightarrow$98.9 (+1.1 [+0.0, +3.3]) \\
 \hline
 \end{tabular}
 \end{table}
 
 \subsection{Detector transfer (RQ3)}
-Table~\ref{tab:det} and Fig.~\ref{fig:det} give detector accuracy. Hallucinated answers are the minority class (57 in English, 118 in Urdu), so intervals are wide and small differences should not be over-read.
+Table\textasciitilde{}III and Fig.\textasciitilde{}2 give ranking accuracy (AUROC) and Table\textasciitilde{}IV gives confusion matrices at the fixed threshold. Hallucinated answers are the minority class (5.4\% of English and 11.2\% of Urdu answers), so intervals are wide and small differences should not be over-read.
 
-\textbf{HHEM is the only detector that clearly degrades in Urdu.} HHEM (Q+A) is the best English detector (AUROC 0.777 [0.704, 0.844]) but falls to 0.653 [0.598, 0.705] in Urdu. Its gap of $+0.124$ [0.029, 0.213] is the only one whose interval lies entirely above zero. At the 0.5 threshold it flags most Urdu answers (recall 0.94, precision 0.16) but only 16\% of English hallucinations (recall 0.158), which shows that its calibration, learned on English, does not carry over. The answer-only variant shows the same direction ($+0.052$) but its interval includes zero.
+\textbf{HHEM is the only detector that clearly degrades in Urdu.} HHEM (Q+A) is the best English detector (AUROC 0.777 [0.704, 0.844]) but falls to 0.653 [0.598, 0.705] in Urdu. Its gap of +0.124 [0.029, 0.213] is the only one whose interval lies entirely above zero. Relative to the base rate, its AP is 0.207 against a prevalence of 0.054 in English but only 0.154 against 0.112 in Urdu. The answer-only variant shows the same direction (+0.052) but its interval includes zero.
 
-\textbf{LLM-based detectors show no significant drop.} With the stronger judge (GPT-6.2 Astra), AUROC is 0.681 in English and 0.723 in Urdu for the LLM judge, and 0.693 and 0.765 for RAGAS-style faithfulness; all four LLM-based gaps have intervals that include zero. With GPT-4o-mini the LLM judge is weak in both languages (0.579 and 0.619, close to chance), and the language ordering of RAGAS-style flips (gap $+0.045$ against $-0.073$ with Astra), so we find no stable language effect for these detectors. The choice of judge model changes AUROC by up to 0.13, more than any language effect we can resolve.
+\textbf{The two LLM judges show no significant drop.} With the stronger judge (GPT-6.2 Astra), AUROC is 0.681 in English and 0.723 in Urdu for the LLM judge, and 0.693 and 0.765 for RAGAS-style faithfulness; all four LLM-based gaps have intervals that include zero. With GPT-4o-mini the LLM judge is weak in both languages (0.579 and 0.619, close to chance), and the language ordering of RAGAS-style flips (gap +0.045 against $-$0.073 with Astra). The choice of judge changes AUROC by up to 0.13, more than any language effect we can resolve. These results come from two judges of one provider, prompted in English about Urdu text; they do not show that LLM-based detectors in general transfer to Urdu.
 
-\textbf{F1 is misleading across languages.} The English-minus-Urdu F1 gap is negative for all six detectors (from $-0.05$ to $-0.21$), which would suggest that Urdu is easier. This follows from the base rate: Urdu has twice the share of hallucinations, and HHEM's high Urdu recall comes from over-flagging. We therefore compare languages by AUROC. McNemar's test is significant ($p<0.05$) for every detector, but for HHEM it mostly reflects the shift in flagging rate (567 items correct only in English against 52 only in Urdu).
+\textbf{Calibration and class imbalance.} At the fixed threshold, HHEM (Q+A) flags 683 of 1,050 Urdu answers (recall 0.94, precision 0.16) but only 25 English answers (recall 0.16): its scores are shifted in Urdu, so the threshold learned on English does not carry over. Re-tuning on English does not repair it, because the English-tuned threshold still gives Urdu recall 1.00 and precision 0.16. The best Urdu F1 that any threshold gives for HHEM is 0.28, against 0.36 to 0.55 for the LLM-based detectors. AUROC and AP measure whether a detector ranks hallucinations first; usefulness at an operating point also depends on calibration and base rate. Even the best detector reaches precision of about 0.5 at recall of about 0.5 in Urdu (RAGAS-style, Astra: P 0.50, R 0.59), so none is reliable enough to replace human checking on this task. F1 at threshold 0.5 should not be compared across languages: it is higher in Urdu for all six detectors only because hallucinations are twice as frequent there.
 
-Absolute performance is moderate. The best AUROC is 0.777 in English (HHEM) and 0.765 in Urdu (RAGAS-style with Astra), so none of the detectors is reliable enough to replace human checking on this task.
+\textbf{What the McNemar test shows.} Correctness at the threshold differs between the languages for every detector (Holm-adjusted exact p from 1.2e$-$109 to 0.012; Table\textasciitilde{}III), including RAGAS-style with Astra, whose AUROC gap is not significant and has the opposite sign. The test mixes ranking and calibration and depends on prevalence, so it answers a different question from AUROC. For HHEM, 567 of 1,050 pairs are correct only in English against 52 only in Urdu, which reflects the over-flagging above; this agrees with the AUROC result in direction but is stronger evidence of a calibration shift than of a ranking loss. Restricting the test to the 649 pairs in which both answers made a claim leaves the picture unchanged, except that RAGAS-style with Astra is no longer significant (Holm p = 0.075).
 
 \begin{table}[!t]
-\caption{Detector AUROC and F1 (threshold 0.5). Gap = AUROC EN $-$ UR; RAGAS = RAGAS-style}
-\label{tab:det}
 \centering
+\caption{Detector ranking accuracy (AUROC, EN = English, UR = Urdu) and McNemar test of threshold correctness}
+\label{tab:det}
 \scriptsize
 \setlength{\tabcolsep}{2pt}
-\begin{tabular}{lccrc}
+\begin{tabular}{lcccc}
 \hline
-\textbf{Detector} & \textbf{AUROC EN} & \textbf{AUROC UR} & \textbf{Gap [95\% CI]} & \textbf{F1 EN/UR} \\
+\textbf{Detector} & \textbf{AUROC EN} & \textbf{AUROC UR} & \textbf{Gap EN$-$UR [95\% CI]} & \textbf{McNemar p (Holm)} \\
 \hline
-HHEM (Q+A) & 0.777 & 0.653 & $+0.124$ [0.029, 0.213] & 0.22/0.28 \\
-HHEM (A) & 0.710 & 0.657 & $+0.052$ [$-0.033$, 0.142] & 0.15/0.28 \\
-Judge, Astra & 0.681 & 0.723 & $-0.042$ [$-0.114$, 0.029] & 0.41/0.50 \\
-Judge, 4o-mini & 0.579 & 0.619 & $-0.039$ [$-0.112$, 0.032] & 0.24/0.36 \\
-RAGAS, Astra & 0.693 & 0.765 & $-0.073$ [$-0.155$, 0.012] & 0.34/0.54 \\
-RAGAS, 4o-mini & 0.681 & 0.637 & $+0.045$ [$-0.033$, 0.125] & 0.31/0.36 \\
+HHEM (Q+A) & .777 & .653 & +0.124 [0.029, 0.213] & 1.2e$-$109 \\
+HHEM (A) & .710 & .657 & +0.052 [$-$0.033, 0.142] & 2.0e$-$102 \\
+Judge, Astra & .681 & .723 & $-$0.042 [$-$0.114, 0.029] & 4.4e$-$6 \\
+Judge, 4o-mini & .579 & .619 & $-$0.039 [$-$0.112, 0.032] & 2.8e$-$5 \\
+RAGAS-style, Astra & .693 & .765 & $-$0.073 [$-$0.155, 0.012] & 0.012 \\
+RAGAS-style, 4o-mini & .681 & .637 & +0.045 [$-$0.033, 0.125] & 1.3e$-$7 \\
 \hline
 \end{tabular}
 \end{table}
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.95\columnwidth]{figs/fig2.png}
+\includegraphics[width=\columnwidth]{figs/fig2.png}
 \caption{Detector AUROC by language with 95\% confidence intervals.}
 \label{fig:det}
 \end{figure}
 
-%% ------------------------------------------------------------------
-\subsection{Discussion and Limitations}
-The results support a simple practical message. First, Urdu RAG answers from the two open 8B models are hallucinated about twice as often as English ones, and the models fail in different ways, so a single hallucination number hides how abstention changes. Second, an English-trained detector such as HHEM cannot be used unchanged on Urdu, because its scores and threshold shift, whereas LLM-based detectors transfer better but depend heavily on the judge model. Teams evaluating Urdu RAG should calibrate any detector on a small labelled Urdu sample before trusting it.
+\begin{table}[!t]
+\centering
+\caption{Detectors at threshold 0.5: TP/FP/FN/TN, precision (P), recall (R), F1, average precision (AP); F1* = F1 at the threshold that maximises English F1}
+\label{tab:ops}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lcccccc}
+\hline
+\textbf{Detector} & \textbf{Lang.} & \textbf{TP/FP/FN/TN} & \textbf{P / R} & \textbf{F1} & \textbf{AP} & \textbf{F1*} \\
+\hline
+HHEM (Q+A) & EN & 9/16/48/977 & 0.36 / 0.16 & 0.22 & 0.21 & 0.24 \\
+ & UR & 111/572/7/360 & 0.16 / 0.94 & 0.28 & 0.15 & 0.27 \\
+HHEM (A) & EN & 7/27/50/966 & 0.21 / 0.12 & 0.15 & 0.15 & 0.18 \\
+ & UR & 113/572/5/360 & 0.16 / 0.96 & 0.28 & 0.15 & 0.27 \\
+Judge, Astra & EN & 22/28/35/965 & 0.44 / 0.39 & 0.41 & 0.27 & 0.45 \\
+ & UR & 57/54/61/878 & 0.51 / 0.48 & 0.50 & 0.44 & 0.54 \\
+Judge, 4o-mini & EN & 10/16/47/977 & 0.38 / 0.18 & 0.24 & 0.12 & 0.25 \\
+ & UR & 31/23/87/909 & 0.57 / 0.26 & 0.36 & 0.30 & 0.34 \\
+RAGAS-style, Astra & EN & 22/52/35/941 & 0.30 / 0.39 & 0.34 & 0.20 & 0.36 \\
+ & UR & 69/68/49/864 & 0.50 / 0.58 & 0.54 & 0.38 & 0.55 \\
+RAGAS-style, 4o-mini & EN & 16/32/41/961 & 0.33 / 0.28 & 0.30 & 0.23 & 0.37 \\
+ & UR & 38/58/80/874 & 0.40 / 0.32 & 0.36 & 0.27 & 0.36 \\
+\hline
+\end{tabular}
+\end{table}
 
-The study has limits that readers should keep in mind. (1) \textbf{Labels.} 97\% of labels were assigned by an LLM assistant under a written guideline and no second annotator has labelled the data, so label noise is unmeasured. The assistant is from the same vendor as one generator (Claude Haiku), which could bias labels in its favour. Double-labelling a random sample and reporting Cohen's kappa is the most important next step. (2) \textbf{Scale.} There are 350 items and one run per model, and only 57 English and 118 Urdu hallucinations, so intervals are wide. (3) \textbf{Task and domain.} Items are short-answer questions over Wikipedia and constitutional text, not summarisation or long answers. (4) \textbf{Translation.} The Urdu side of UQA is machine translated; we checked and repaired it, but residual errors remain. (5) \textbf{Detectors.} RAGAS-style faithfulness is our own re-implementation, both LLM judges come from one vendor, and judge prompts are in English for Urdu content. (6) \textbf{Models.} The open models ran in 4-bit quantisation, which may affect Urdu more than English. (7) \textbf{Abstention rule.} Exact abstention sentences get score 0 without calling the detector, so detector results do not cover abstentions.
+\subsection{Discussion and limitations}
+The results support a simple practical message. First, Urdu answers from the three LLMs are hallucinated about twice as often as English ones, and the models fail in different ways, so a single hallucination number hides how abstention changes. Second, an English-trained detector such as HHEM cannot be used unchanged on Urdu, because its scores and threshold shift, whereas the two LLM judges we tested transfer better but depend heavily on the judge model. Teams evaluating Urdu RAG should calibrate any detector on a small labelled Urdu sample before trusting it.
 
-%% ------------------------------------------------------------------
+The study has limits. (1) \textbf{Labels.} 97\% of labels were assigned by an LLM assistant under a written guideline. About 60--70\% were double-checked manually, and a few anomalies were corrected, but no second annotator labelled the data, so label noise is unmeasured and the labels should not be read as fully human-validated ground truth. The accuracy of an LLM labeller may also differ between English and Urdu, which would bias the language gap itself. Double-labelling a random sample by two bilingual annotators, reporting Cohen's $\kappa$ and the resolution of disagreements, is the most important next step. (2) \textbf{Evaluator bias.} The labelling assistant (Claude Opus 5.5) is a different model from the generator Claude Haiku 5.5 but comes from the same vendor, and labelling was not blind to model or language. We did not run a sensitivity analysis with independent human labels or a different evaluator, so we cannot report whether model rankings change. As a partial check, the gap is positive and significant for the two generators from other vendors (see Section IV-A), but this does not remove the concern. (3) \textbf{Scale.} There are 350 items and one run per model and language, and only 57 English and 118 Urdu hallucinations, so intervals are wide. (4) \textbf{Task and domain.} Items are short-answer questions over Wikipedia and constitutional text, with the evidence supplied; retrieval, long-form answers and full pipelines are not covered. (5) \textbf{Translation.} The Urdu side of UQA is machine translated; we checked and repaired it, but residual errors remain. (6) \textbf{Detectors.} RAGAS-style faithfulness is our own re-implementation, both LLM judges come from one provider, and all detector prompts are in English for Urdu content, so judge proficiency in Urdu or prompt-language mismatch may affect the LLM-based results; Urdu or bilingual prompts were not tested. (7) \textbf{Models.} The open models ran in 4-bit quantisation, which may affect Urdu more than English. (8) \textbf{Abstention rule.} Exact abstention sentences get score 0 without calling the detector, so detector results do not cover abstentions.
+
 \section{Conclusion}
-We introduced UrduHaluBench, a parallel English--Urdu benchmark for hallucination, abstention and hallucination detection in RAG. Across three LLMs, Urdu roughly doubles the hallucination rate and changes abstention behaviour in a model-specific way, and among three detector families only HHEM clearly loses accuracy in Urdu. Future work includes double annotation with agreement scores, more detectors including ones fine-tuned for Urdu, longer-form RAG tasks and a larger benchmark. The benchmark, answers, labels, detector scores and code are available at \url{https://github.com/sm-hamza-naveed/UrduHaluBench}.
+We introduced UrduHaluBench, a parallel English--Urdu benchmark for hallucination, abstention and hallucination detection in the generation step of RAG, where the passage is supplied and answers are one sentence long. Across three LLMs, Urdu roughly doubles the hallucination rate, and abstention degrades mainly on on-topic unanswerable questions in a model-specific way. Among three detector families only HHEM clearly loses accuracy in Urdu; the LLM judges we tested do not, but they share a provider and an English prompt. These conclusions are limited by the benchmark size (350 items), one answer per model, item and language, machine-translated material, and the absence of independent annotation. Future work includes double annotation with agreement scores, Urdu-prompted and fine-tuned detectors, retrieval and long-form settings, and a larger benchmark. The benchmark items, labels, answers, detector scores, prompts and the scripts that regenerate every table (\texttt{scripts/07\_results\_report.py}, \texttt{scripts/08\_reviewer\_analyses.py}) are available at \texttt{https://github.com/sm-hamza-naveed/UrduHaluBench}.
 
-%% ------------------------------------------------------------------
-\begin{thebibliography}{14}
+\begin{thebibliography}{99}
 
-\bibitem{ji2023survey}
-Z.~Ji \textit{et al.}, ``Survey of hallucination in natural language generation,'' \textit{ACM Comput. Surv.}, vol.~55, no.~12, pp.~1--38, 2023.
-
-\bibitem{lewis2020rag}
-P.~Lewis \textit{et al.}, ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \textit{Proc. NeurIPS}, 2020.
-
-\bibitem{niu2024ragtruth}
-C.~Niu \textit{et al.}, ``RAGTruth: A hallucination corpus for developing trustworthy retrieval-augmented language models,'' in \textit{Proc. ACL}, 2024.
-
-\bibitem{jiang2025bian}
-Z.~Jiang, M.~Sun, Z.~Zhang, and L.~Liang, ``Bi'an: A bilingual benchmark and model for hallucination detection in retrieval-augmented generation,'' arXiv:2502.19209, 2025.
-
-\bibitem{vectara2024hhem}
-Vectara, ``HHEM-2.1-Open (hallucination evaluation model),'' Hugging Face model card, vectara/hallucination\_evaluation\_model, 2024.
-
-\bibitem{es2024ragas}
-S.~Es, J.~James, L.~Espinosa-Anke, and S.~Schockaert, ``RAGAs: Automated evaluation of retrieval augmented generation,'' in \textit{Proc. EACL (System Demonstrations)}, 2024.
-
-\bibitem{zheng2023judge}
-L.~Zheng \textit{et al.}, ``Judging LLM-as-a-judge with MT-Bench and Chatbot Arena,'' in \textit{Proc. NeurIPS Datasets and Benchmarks}, 2023.
-
-\bibitem{rajpurkar2018squad2}
-P.~Rajpurkar, R.~Jia, and P.~Liang, ``Know what you don't know: Unanswerable questions for SQuAD,'' in \textit{Proc. ACL}, 2018, pp.~784--789.
-
-\bibitem{arif2024uqa}
-S.~Arif, S.~Farid, A.~Athar, and A.~A.~Raza, ``UQA: Corpus for Urdu question answering,'' in \textit{Proc. LREC-COLING}, 2024, pp.~17237--17244.
-
-\bibitem{faisal2024legaluqa}
-F.~Faisal, U.~Yousaf, M.~Hassnain, and Z.~Babar, ``LEGAL-UQA: Testing constitutional question-answering systems for Urdu speakers with a parallel English--Urdu benchmark,'' arXiv:2410.13013, 2024.
-
-\bibitem{qwen2025qwen3}
-Qwen Team, ``Qwen3 technical report,'' arXiv:2505.09388, 2025.
-
-\bibitem{grattafiori2024llama3}
-A.~Grattafiori \textit{et al.}, ``The Llama 3 herd of models,'' arXiv:2407.21783, 2024.
-
-\bibitem{efron1993bootstrap}
-B.~Efron and R.~J.~Tibshirani, \textit{An Introduction to the Bootstrap}. New York, NY, USA: Chapman \& Hall, 1993.
-
-\bibitem{mcnemar1947}
-Q.~McNemar, ``Note on the sampling error of the difference between correlated proportions or percentages,'' \textit{Psychometrika}, vol.~12, no.~2, pp.~153--157, 1947.
+\bibitem{lewis} P. Lewis et al., ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \textit{Proc. NeurIPS}, 2020.
+\bibitem{ji} Z. Ji et al., ``Survey of hallucination in natural language generation,'' \textit{ACM Comput. Surv.}, vol. 55, no. 12, pp. 1--38, 2023.
+\bibitem{niu} C. Niu et al., ``RAGTruth: A hallucination corpus for developing trustworthy retrieval-augmented language models,'' in \textit{Proc. ACL}, 2024.
+\bibitem{jiang} Z. Jiang, M. Sun, Z. Zhang, and L. Liang, ``Bi'an: A bilingual benchmark and model for hallucination detection in retrieval-augmented generation,'' arXiv:2502.19209, 2025.
+\bibitem{vectara} Vectara, ``HHEM-2.1-Open (hallucination evaluation model),'' Hugging Face model card, vectara/hallucination\_evaluation\_model, 2024.
+\bibitem{es} S. Es, J. James, L. Espinosa-Anke, and S. Schockaert, ``RAGAs: Automated evaluation of retrieval augmented generation,'' in \textit{Proc. EACL (System Demonstrations)}, 2024.
+\bibitem{zheng} L. Zheng et al., ``Judging LLM-as-a-judge with MT-Bench and Chatbot Arena,'' in \textit{Proc. NeurIPS Datasets and Benchmarks}, 2023.
+\bibitem{lin} C.-Y. Lin, ``ROUGE: A package for automatic evaluation of summaries,'' in \textit{Text Summarization Branches Out}, 2004, pp. 74--81.
+\bibitem{banerjee} S. Banerjee and A. Lavie, ``METEOR: An automatic metric for MT evaluation with improved correlation with human judgments,'' in \textit{Proc. ACL Workshop on Intrinsic and Extrinsic Evaluation Measures for MT and/or Summarization}, 2005, pp. 65--72.
+\bibitem{arif} S. Arif, S. Farid, A. Athar, and A. A. Raza, ``UQA: Corpus for Urdu question answering,'' in \textit{Proc. LREC-COLING}, 2024, pp. 17237--17244.
+\bibitem{rajpurkar} P. Rajpurkar, R. Jia, and P. Liang, ``Know what you don't know: Unanswerable questions for SQuAD,'' in \textit{Proc. ACL}, 2018, pp. 784--789.
+\bibitem{faisal} F. Faisal, U. Yousaf, M. Hassnain, and Z. Babar, ``LEGAL-UQA: Testing constitutional question-answering systems for Urdu speakers with a parallel English--Urdu benchmark,'' arXiv:2410.13013, 2024.
+\bibitem{qwen} Qwen Team, ``Qwen3 technical report,'' arXiv:2505.09388, 2025.
+\bibitem{llama} A. Grattafiori et al., ``The Llama 3 herd of models,'' arXiv:2407.21783, 2024.
+\bibitem{cohen} J. Cohen, ``A coefficient of agreement for nominal scales,'' \textit{Educ. Psychol. Meas.}, vol. 20, no. 1, pp. 37--46, 1960.
+\bibitem{mcnemar} Q. McNemar, ``Note on the sampling error of the difference between correlated proportions or percentages,'' \textit{Psychometrika}, vol. 12, no. 2, pp. 153--157, 1947.
+\bibitem{holm} S. Holm, ``A simple sequentially rejective multiple test procedure,'' \textit{Scand. J. Statist.}, vol. 6, no. 2, pp. 65--70, 1979.
 
 \end{thebibliography}
-
 \end{document}
