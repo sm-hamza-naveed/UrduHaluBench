@@ -7,6 +7,7 @@ python-dotenv
 # API models
 openai
 anthropic
+google-genai
 
 # open models on a GPU (Colab/Kaggle install these in the notebook; only needed locally with an NVIDIA GPU)
 # torch
@@ -14,5 +15,6 @@ anthropic
 # accelerate
 # bitsandbytes
 
-# results report figures (07_results_report.py)
+# results report figures (07_results_report.py) and statistics (08_reviewer_analyses.py)
 matplotlib
+scipy
