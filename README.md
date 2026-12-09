@@ -10,7 +10,7 @@ Large language models used in RAG systems are supposed to answer *only* from the
 
 The benchmark is **parallel**: every item exists in English and Urdu with the same passage and question, so differences can be attributed to the language.
 
-> **Status:** work in progress (MS research project, FAST-NUCES, 2026). Benchmark and model answers are released; human labels and detector results will follow.
+> **Status:** complete (MS research project, FAST-NUCES, 2026). Benchmark, model answers, labels, detector scores, prompts (`docs/prompts.md`) and all scripts are released; `docs/reproduce.md` lists every command used for the paper.
 
 ---
 
