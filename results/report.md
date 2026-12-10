@@ -2,7 +2,7 @@
 
 Answers evaluated: **2100** of 2100 rows (350 items x 2 languages x 3 models). Detector threshold: 0.5. Intervals are 95% item-level bootstrap (1000 resamples).
 
-> **Label caveat:** 2037 of 2100 labels (97%) were set by an AI first pass and no second annotator has labelled any rows yet, so there is no agreement score (Cohen's kappa). Report this as a limitation.
+> **Label caveat:** 2037 of 2100 labels (97%) were set by an AI first pass (about 60-70% of these re-checked by hand). An independent LLM labeller from another vendor re-labelled a blind random sample; agreement and Cohen's kappa are in `agreement_independent_gemma.md` (scripts/09_independent_labels.py). No second human annotator has labelled the data; report this as a limitation.
 
 ## Key findings (generated from the tables below)
 

@@ -264,9 +264,14 @@ if __name__ == "__main__":
          f"Answers evaluated: **{len(df)}** of {n_all} rows ({items} items x 2 languages x {df.model_code.nunique()} models). "
          f"Detector threshold: {a.threshold}. Intervals are 95% item-level bootstrap ({a.n_boot} resamples).", ""]
     if ai_n is not None:
-        L += [f"> **Label caveat:** {ai_n} of {len(sheet)} labels ({100 * ai_n / len(sheet):.0f}%) were set by an AI first pass and "
-              + ("" if agr else "no second annotator has labelled any rows yet, so there is no agreement score (Cohen's kappa). ")
-              + "Report this as a limitation.", ""]
+        indep = sorted(out.glob("agreement_*.md"))
+        note = (f"An independent LLM labeller from another vendor re-labelled a blind random sample; agreement and Cohen's kappa "
+                f"are in {', '.join(f'`{f.name}`' for f in indep)} (scripts/09_independent_labels.py). "
+                if indep else "No independent second labeller has labelled any rows yet, so there is no agreement score (Cohen's kappa). ")
+        L += [f"> **Label caveat:** {ai_n} of {len(sheet)} labels ({100 * ai_n / len(sheet):.0f}%) were set by an AI first pass "
+              "(about 60-70% of these re-checked by hand). "
+              + ("" if agr else note)
+              + "No second human annotator has labelled the data; report this as a limitation.", ""]
     L += ["## Key findings (generated from the tables below)", "", findings(raw, t3, a.threshold), "",
           "## Table 1 - Generation: hallucination and abstention", "",
           "Hallucination rate = H / all answers. Abstention recall = correct abstentions / items that should be abstained on. "
