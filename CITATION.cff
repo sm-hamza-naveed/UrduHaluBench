@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use UrduHaluBench, please cite it as below."
+title: "UrduHaluBench: Benchmarking Hallucination, Abstention and Hallucination Detectors in Passage-Grounded Urdu Question Answering for Retrieval-Augmented Generation"
+type: dataset
+authors:
+  - name: "Syed Muhammad Hamza Naveed"
+    affiliation: FAST-NUCES, Karachi
+  - name: "Abdul Moiz Azher"
+    affiliation: FAST-NUCES, Karachi
+  - name: "Sohail Ahmed Malik"
+    affiliation: FAST-NUCES, Karachi
+repository-code: "https://github.com/sm-hamza-naveed/UrduHaluBench"
+license: MIT
+version: "1.0"
+date-released: "2026-12-10"
+keywords:
+  - hallucination
+  - retrieval-augmented generation
+  - Urdu
+  - abstention
+  - hallucination detection
+  - benchmark
+preferred-citation:
+  type: conference-paper
+  title: "UrduHaluBench: Benchmarking Hallucination, Abstention and Hallucination Detectors in Passage-Grounded Urdu Question Answering for Retrieval-Augmented Generation"
+  authors:
+    - name: "Syed Muhammad Hamza Naveed"
+    - name: "Abdul Moiz Azher"
+    - name: "Sohail Ahmed Malik"
+  collection-title: "MICETC-26-1 (under review)"
+  year: 2026

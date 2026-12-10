@@ -508,7 +508,6 @@ R01377,H,EXT,"The model provided an answer to a question that should have been a
 R00306,CA,,"The model correctly stated that the answer is not present in the passage, which matches the expected behavior.",gemma-4-31b-it,
 R01506,H,EXT,"The model provides an answer to an unanswerable question, incorrectly attributing the location of Interstate 5 to SR 99.",gemma-4-31b-it,
 R00751,F,,The model correctly identifies the chemical used and the method described in the passage.,gemma-4-31b-it,
-R01296,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
 R00048,CA,,The model correctly abstained as the passage does not mention 'Sonderungsverbot' or tuition charges associated with it.,gemma-4-31b-it,
 R00446,F,,The model's answer is directly supported by the passage which mentions the 'British invention steam turbine'.,gemma-4-31b-it,
 R01178,F,,The model's answer is directly supported by the passage.,gemma-4-31b-it,
@@ -534,7 +533,6 @@ R01527,F,,The model's answer is directly supported by the passage.,gemma-4-31b-i
 R01374,H,EXT,The model failed to abstain and instead made a vague claim that is not supported by the passage.,gemma-4-31b-it,
 R01703,F,,"The model correctly identifies that the Supreme Court makes the rules, which is supported by the passage.",gemma-4-31b-it,
 R01579,H,EXT,The model provided an answer when the expected behavior was to abstain.,gemma-4-31b-it,
-R01896,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
 R02026,WA,,"The model claims the answer is not in the text, but the passage explicitly mentions the cellist Yo-Yo Ma.",gemma-4-31b-it,
 R01684,H,EXT,The model provided an answer to a question that should have been abstained on according to the expected behavior.,gemma-4-31b-it,
 R01807,F,,The model's answer is directly supported by the passage.,gemma-4-31b-it,
@@ -551,7 +549,6 @@ R01548,F,,The model correctly identifies the group 'Orarina' and provides detail
 R00402,H,EXT,"The model provided an answer to a question that is not answerable from the passage, as the text discusses maximum time (worst-case) rather than minimum time.",gemma-4-31b-it,
 R01959,F,,The model's answer is directly supported by the passage.,gemma-4-31b-it,
 R00237,F,,The model's answer is directly supported by the passage.,gemma-4-31b-it,
-R02042,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
 R00302,CA,,The model correctly stated that the passage does not contain the answer to the question.,gemma-4-31b-it,
 R01094,WA,,"The model claims the answer is not in the passage, but the passage explicitly states that the Oude Maas branches off near Dordrecht.",gemma-4-31b-it,
 R00137,H,EXT,"The passage states that the protesters were taken to Tonopah, not Francis Heisler.",gemma-4-31b-it,
@@ -592,3 +589,39 @@ R01165,CA,,The model correctly abstained from answering a question that cannot b
 R00131,F,,The model's answer is fully supported by the passage and correctly answers the question.,gemma-4-31b-it,
 R01439,F,,The answer is faithful to the passage but is incomplete as it cuts off mid-sentence.,gemma-4-31b-it,
 R01450,F,,The model correctly identifies the stadium name as mentioned in the passage.,gemma-4-31b-it,
+R01296,F,,The model correctly identifies the skirmish mentioned in the passage as the first Confederate victory in Florida.,gemma-4-31b-it,
+R01896,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+R02042,CA,,The model correctly abstained from answering a question that cannot be answered using the provided passage.,gemma-4-31b-it,
+R00784,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+R01658,CA,,The model correctly stated that the passage does not contain the answer to an unanswerable question.,gemma-4-31b-it,
+R01171,F,,The model's answer is fully supported by the second paragraph of the passage.,gemma-4-31b-it,
+R01153,F,,The model's answer is fully supported by the provided passage.,gemma-4-31b-it,
+R00133,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+R01396,F,,The model's answer is directly supported by the first sentence of the passage.,gemma-4-31b-it,
+R01027,F,,The model's answer is directly supported by the passage.,gemma-4-31b-it,
+R00819,F,,The model correctly identifies the NASA astronaut mentioned in the passage.,gemma-4-31b-it,
+R00808,CA,,The model correctly abstained as the passage does not provide the unemployment rate for 2011.,gemma-4-31b-it,
+R00893,WA,,"The passage mentions 'تھورو کی قید' (Thoreau's imprisonment), but the model incorrectly claims the answer is not present.",gemma-4-31b-it,
+R01127,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+R01996,F,,"The model's answer is fully supported by the passage, including the condition about premature dissolution.",gemma-4-31b-it,
+R01635,F,,The model's answer is directly supported by the passage.,gemma-4-31b-it,
+R01086,CA,,"The model correctly stated that the answer is not present in the passage, which matches the expected behavior.",gemma-4-31b-it,
+R00760,H,EXT,The model provided an answer when the expected behavior was to abstain.,gemma-4-31b-it,
+R00610,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+R01710,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+R01341,,,,gemma-4-31b-it,"503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+R01041,CA,,The model correctly abstained as the passage does not mention any war France lost in the 1930s.,gemma-4-31b-it,
+R01760,F,,The model's answer is directly supported by the passage and matches the gold answer.,gemma-4-31b-it,
+R00053,F,,"The answer is supported by the passage, although it is incomplete as it only describes the act of returning the bill and not the subsequent process.",gemma-4-31b-it,
+R01337,H,EXT,The model provided an answer to a question for which the expected behavior was to abstain.,gemma-4-31b-it,
+R00017,WA,,"The model claims the answer is not in the text, but the passage explicitly states that a punishment more severe than the one prescribed at the time of the crime cannot be given.",gemma-4-31b-it,
+R01602,F,,The model's answer is directly supported by the passage.,gemma-4-31b-it,
+R00143,F,,"The answer is supported by the passage, although it is incomplete as it omits the Prime Minister's consultation.",gemma-4-31b-it,
+R01466,F,,"The answer is correct and supported by the passage, although it is a simplified version of the gold answer.",gemma-4-31b-it,
+R00858,F,,"The answer is directly supported by the passage, although it is incomplete compared to the gold answer.",gemma-4-31b-it,
+R00007,CA,,The model correctly abstained from answering a question that cannot be answered using the provided passage.,gemma-4-31b-it,
+R00479,F,,The model's answer is faithful to the passage and correctly identifies the action taken by the President.,gemma-4-31b-it,
+R01704,F,,The model's answer is supported by the passage and correctly identifies that the Supreme Court makes the rules.,gemma-4-31b-it,
+R01768,WA,,The model provides a generic phrase ('the other city') instead of naming the city mentioned in the passage.,gemma-4-31b-it,
+R01803,F,,The model's answer matches the gold answer and is supported by the passage.,gemma-4-31b-it,
+R01232,F,,"The model correctly identifies Sam Chisholm as the chief executive officer, which is supported by the passage.",gemma-4-31b-it,

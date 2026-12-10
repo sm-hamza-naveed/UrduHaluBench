@@ -188,3 +188,17 @@ Because the benchmark contains text derived from SQuAD 2.0 / UQA, the files in `
 ## Authors
 
 Syed Muhammad Hamza Naveed, Abdul Moiz Azher (MS Artificial Intelligence) and Sohail Ahmed Malik (Visiting Faculty) — FAST-NUCES, Karachi. Started as a course project (DS5004 Machine Learning for Data Science).
+
+## Citation
+
+If you use UrduHaluBench, please cite (venue details will be updated after review; GitHub's "Cite this repository" button uses [`CITATION.cff`](CITATION.cff)):
+
+```bibtex
+@inproceedings{naveed2026urduhalubench,
+  title     = {UrduHaluBench: Benchmarking Hallucination, Abstention and Hallucination Detectors in Passage-Grounded Urdu Question Answering for Retrieval-Augmented Generation},
+  author    = {Syed Muhammad Hamza Naveed and Abdul Moiz Azher and Sohail Ahmed Malik},
+  booktitle = {MICETC-26-1 (under review)},
+  year      = {2026},
+  url       = {https://github.com/sm-hamza-naveed/UrduHaluBench}
+}
+```
