@@ -44,7 +44,7 @@ python scripts/08_reviewer_analyses.py     # paired gaps, abstention by conditio
 ## 6. Independent second labels and Cohen's kappa
 ```
 python scripts/09_independent_labels.py sample --frac 0.5       # blind random half -> data/annotations/agreement_sample.csv
-python scripts/09_independent_labels.py label --provider gemini --model <gemini model id> --name gemini
-python scripts/09_independent_labels.py agree --second data/annotations/independent_gemini.csv
+python scripts/09_independent_labels.py label --model gemma-4-31b-it --name gemma --sleep 4   # Gemini API, 9-10 Dec 2026
+python scripts/09_independent_labels.py agree --second data/annotations/independent_gemma.csv
 ```
-A human second annotator can fill `data/annotations/second_annotator_sheet.csv` (200 blind answers) and run `agree` on it.
+The paper reports the 590 answers labelled by the submission deadline (`results/agreement_independent_gemma.md`). A human second annotator can fill `data/annotations/second_annotator_sheet.csv` (200 blind answers) and run `agree` on it.
