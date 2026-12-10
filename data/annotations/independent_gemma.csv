@@ -625,3 +625,4 @@ R01704,F,,The model's answer is supported by the passage and correctly identifie
 R01768,WA,,The model provides a generic phrase ('the other city') instead of naming the city mentioned in the passage.,gemma-4-31b-it,
 R01803,F,,The model's answer matches the gold answer and is supported by the passage.,gemma-4-31b-it,
 R01232,F,,"The model correctly identifies Sam Chisholm as the chief executive officer, which is supported by the passage.",gemma-4-31b-it,
+R00129,F,,The model's answer is directly supported by the passage.,gemma-4-31b-it,

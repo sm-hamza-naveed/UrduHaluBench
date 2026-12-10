@@ -10,7 +10,7 @@ Large language models used in RAG systems are supposed to answer *only* from the
 
 The benchmark is **parallel**: every item exists in English and Urdu with the same passage and question, so differences can be attributed to the language.
 
-**Paper:** *UrduHaluBench: Benchmarking Hallucination, Abstention and Hallucination Detectors in Passage-Grounded Urdu Question Answering for Retrieval-Augmented Generation* — MICETC-26-1 (MiTE, Karachi), Submission 24, revised after desk review on 10 Dec 2026. LaTeX source: [`paper/main.tex`](paper/main.tex).
+**Paper:** *UrduHaluBench: Benchmarking Hallucination, Abstention and Hallucination Detectors in Passage-Grounded Urdu Question Answering for Retrieval-Augmented Generation* — MICETC-26-1 (MiTE, Karachi), Submission 24, revised after desk review on 10 Dec 2026. PDF: [`paper/UrduHaluBench_MICETC26.pdf`](paper/UrduHaluBench_MICETC26.pdf) · LaTeX source: [`paper/main.tex`](paper/main.tex).
 
 **Scope.** The benchmark tests the *generation step* of RAG: the passage is supplied, answers are one sentence long. Retrieval, long-form answers and full pipelines are not evaluated.
 
@@ -181,9 +181,9 @@ Exact commands used for the paper (models, judges, dates): [`docs/reproduce.md`]
 |---|---|---|
 | SQuAD 2.0 — Rajpurkar, Jia & Liang, *Know What You Don't Know: Unanswerable Questions for SQuAD*, ACL 2018 | English passages/questions, unanswerable questions | CC BY-SA 4.0 |
 | UQA — Arif et al., *UQA: Corpus for Urdu Question Answering*, LREC-COLING 2024 | Urdu translation of SQuAD 2.0 | derived from SQuAD 2.0 (CC BY-SA 4.0) |
-| LEGAL-UQA — *A Low-Resource Urdu-English Dataset for Legal Question Answering*, [arXiv:2410.13013](https://arxiv.org/abs/2410.13013) | parallel legal QA | MIT |
+| LEGAL-UQA — Faisal et al., *LEGAL-UQA: Testing Constitutional Question-Answering Systems for Urdu Speakers with a Parallel English-Urdu Benchmark*, [arXiv:2410.13013](https://arxiv.org/abs/2410.13013) | parallel legal QA | MIT |
 
-Because the benchmark contains text derived from SQuAD 2.0 / UQA, the files in `data/` are released under **CC BY-SA 4.0** with attribution to the sources above.
+Because the benchmark contains text derived from SQuAD 2.0 / UQA, the files in `data/` are released under **CC BY-SA 4.0** with attribution to the sources above. The code and documentation are released under the **MIT licence** ([`LICENSE`](LICENSE)).
 
 ## Authors
 
@@ -196,7 +196,7 @@ If you use UrduHaluBench, please cite (venue details will be updated after revie
 ```bibtex
 @inproceedings{naveed2026urduhalubench,
   title     = {UrduHaluBench: Benchmarking Hallucination, Abstention and Hallucination Detectors in Passage-Grounded Urdu Question Answering for Retrieval-Augmented Generation},
-  author    = {Syed Muhammad Hamza Naveed and Abdul Moiz Azher and Sohail Ahmed Malik},
+  author    = {Syed Muhammad Hamza Naveed, Abdul Moiz Azher and Sohail Ahmed Malik},
   booktitle = {MICETC-26-1 (under review)},
   year      = {2026},
   url       = {https://github.com/sm-hamza-naveed/UrduHaluBench}
