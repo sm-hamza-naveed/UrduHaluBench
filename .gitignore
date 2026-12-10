@@ -33,4 +33,5 @@ data/detections/dummy.csv
 *.blg
 *.synctex.gz
 paper/*.pdf
+!paper/UrduHaluBench_MICETC26.pdf
 IEEEtran.cls
