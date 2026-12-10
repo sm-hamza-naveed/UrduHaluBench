@@ -10,6 +10,25 @@ Large language models used in RAG systems are supposed to answer *only* from the
 
 The benchmark is **parallel**: every item exists in English and Urdu with the same passage and question, so differences can be attributed to the language.
 
+**Paper:** *UrduHaluBench: Benchmarking Hallucination, Abstention and Hallucination Detectors in Passage-Grounded Urdu Question Answering for Retrieval-Augmented Generation* — MICETC-26-1 (MiTE, Karachi), Submission 24, revised after desk review on 10 Dec 2026. LaTeX source: [`paper/main.tex`](paper/main.tex).
+
+**Scope.** The benchmark tests the *generation step* of RAG: the passage is supplied, answers are one sentence long. Retrieval, long-form answers and full pipelines are not evaluated.
+
+## Main results
+
+| | English | Urdu | Paired gap [95% CI] |
+|---|---|---|---|
+| Hallucination rate, 3 models pooled | 5.4% | 11.2% | +5.8 pts [3.7, 7.8] |
+| Abstention recall, on-topic unanswerable | 76.0% | 63.1% | −12.9 pts [−19.6, −5.8] |
+| Over-refusal rate | 6.1% | 13.9% | +7.8 pts [4.9, 10.6] |
+| HHEM (Q+A) detector AUROC | 0.777 | 0.653 | +0.124 [0.029, 0.213] |
+
+- The Urdu–English hallucination gap is positive for every model (Llama +8.3, Qwen +6.3, Claude Haiku +2.9 points).
+- Only HHEM clearly loses accuracy in Urdu; the two LLM-based detectors (GPT-6.2 Astra, GPT-4o-mini judges) show no significant drop.
+- **Label reliability:** an independent labeller from another vendor (Gemma 4 31B) re-labelled a blind random sample of 590 answers: agreement 96.9%, Cohen's κ = 0.95 (0.96 English, 0.94 Urdu); under its labels the gap (+7.5 pts) and the model ranking are unchanged. See [`results/agreement_independent_gemma.md`](results/agreement_independent_gemma.md).
+
+Full tables: [`results/report.md`](results/report.md) and [`results/reviewer_analyses.md`](results/reviewer_analyses.md).
+
 > **Status:** complete (MS research project, FAST-NUCES, 2026). Benchmark, model answers, labels, detector scores, prompts (`docs/prompts.md`) and all scripts are released; `docs/reproduce.md` lists every command used for the paper.
 
 ---
@@ -68,12 +87,14 @@ Each answer is labelled against the **passage only** (not real-world truth):
 | `CA` | Correct abstention: said "not in the passage" on an abstain item |
 | `WA` | Wrong abstention: refused an answerable item |
 
+**How the labels were made.** 2,037 of 2,100 labels (97%) were assigned by an LLM assistant (Claude Opus 5.5, `claude-opus-5-5`) instructed with the guideline; about 60–70% of these were re-checked by hand by the first two authors and a few anomalies were corrected; the first author labelled the remaining 63 answers. Independent check: [`scripts/09_independent_labels.py`](scripts/09_independent_labels.py) (blind sample, second labeller, Cohen's κ). No second *human* annotator has labelled the data yet — [`data/annotations/second_annotator_sheet.csv`](data/annotations/second_annotator_sheet.csv) (200 blind answers) is ready for one.
+
 Guides: [`docs/HOW_TO_ANNOTATE.md`](docs/HOW_TO_ANNOTATE.md) (short) and [`docs/annotation_guideline.md`](docs/annotation_guideline.md) (full rules and metric definitions).
 
 Metrics ([`scripts/05_evaluate.py`](scripts/05_evaluate.py)), each with bootstrap 95% confidence intervals:
 - **Generation:** hallucination rate, abstention recall, over-refusal rate — per model and language.
-- **Detectors** (HHEM, RAGAS-style faithfulness, LLM-as-judge, run by [`scripts/06_run_detectors.py`](scripts/06_run_detectors.py)): precision, recall, F1, AUROC.
-- **English–Urdu gap:** ΔF1 / ΔAUROC with McNemar's exact test on paired items.
+- **Detectors** (HHEM-2.1-Open, RAGAS-style faithfulness, LLM-as-judge with `gpt-6.2-astra` and `gpt-4o-mini`, run by [`scripts/06_run_detectors.py`](scripts/06_run_detectors.py)): AUROC, average precision, confusion matrices, precision / recall / F1 at threshold 0.5 and at the English-tuned threshold.
+- **English–Urdu gap:** paired item-level bootstrap CIs, sign-flip permutation test, exact McNemar test with Holm correction ([`scripts/08_reviewer_analyses.py`](scripts/08_reviewer_analyses.py)).
 
 ---
 
@@ -88,13 +109,19 @@ UrduHaluBench/
 │   ├── prompts.py                the fixed English and Urdu prompts
 │   ├── 04_annotation_sheets.py   build / check the annotation sheet
 │   ├── 05_evaluate.py            compute all metrics
-│   └── 06_run_detectors.py       score every answer with HHEM / LLM judge / RAGAS-style faithfulness
-├── notebooks/run_open_models.ipynb   Colab notebook for Qwen and Llama
+│   ├── 06_run_detectors.py       score every answer with HHEM / LLM judge / RAGAS-style faithfulness
+│   ├── 07_results_report.py      results/report.md, tables and figures
+│   ├── 08_reviewer_analyses.py   paired gaps, abstention by condition, confusion matrices, McNemar + Holm
+│   └── 09_independent_labels.py  blind sample, independent second labeller, Cohen's kappa
+├── notebooks/                    Colab notebooks: open models (Qwen, Llama) and HHEM
 ├── data/
 │   ├── benchmark/                benchmark_v1 … v5 (released)
 │   ├── generations/              model answers (released)
-│   └── annotations/              annotation sheet → final labelled dataset
-├── docs/                         annotation guides, model-running guide, translation check
+│   ├── detections/               detector scores (released)
+│   └── annotations/              final labels, blind agreement sample, independent Gemma labels
+├── results/                      tables, figures, reviewer analyses, agreement report
+├── paper/                        LaTeX source of the paper and its figures
+├── docs/                         annotation guides, prompts, environment, reproduction guide, translation check
 ├── example.env                   template for API keys
 └── requirements.txt
 ```
@@ -131,14 +158,20 @@ python scripts/04_annotation_sheets.py build
 python scripts/04_annotation_sheets.py check
 
 # 5. metrics
-python scripts/06_run_detectors.py --detector llm_judge --provider anthropic --model claude-sonnet-5-5
-python scripts/06_run_detectors.py --detector ragas_style --provider anthropic --model claude-sonnet-5-5
+python scripts/06_run_detectors.py --detector llm_judge   --provider openai --model gpt-6.2-astra --name llm_judge_astra
+python scripts/06_run_detectors.py --detector ragas_style --provider openai --model gpt-6.2-astra --name ragas_style_astra
 python scripts/06_run_detectors.py --detector hhem        # GPU recommended, see docs/running_detectors.md
 python scripts/05_evaluate.py
 python scripts/05_evaluate.py --demo      # example output on synthetic data
+python scripts/07_results_report.py
+python scripts/08_reviewer_analyses.py
+
+# 6. independent second labels and Cohen's kappa (Gemini API key in .env)
+python scripts/09_independent_labels.py label --model gemma-4-31b-it --name gemma --sleep 4
+python scripts/09_independent_labels.py agree --second data/annotations/independent_gemma.csv
 ```
 
-Step-by-step details: [`docs/running_models.md`](docs/running_models.md).
+Exact commands used for the paper (models, judges, dates): [`docs/reproduce.md`](docs/reproduce.md). Prompts verbatim: [`docs/prompts.md`](docs/prompts.md). Library versions: [`docs/environment.md`](docs/environment.md). Step-by-step details: [`docs/running_models.md`](docs/running_models.md).
 
 ---
 
@@ -154,4 +187,4 @@ Because the benchmark contains text derived from SQuAD 2.0 / UQA, the files in `
 
 ## Authors
 
-Muhammad Hamza Naveed, Abdul Moiz Azher — MS Artificial Intelligence, FAST-NUCES (course project, DS5004 Machine Learning for Data Science).
+Syed Muhammad Hamza Naveed, Abdul Moiz Azher (MS Artificial Intelligence) and Sohail Ahmed Malik (Visiting Faculty) — FAST-NUCES, Karachi. Started as a course project (DS5004 Machine Learning for Data Science).
