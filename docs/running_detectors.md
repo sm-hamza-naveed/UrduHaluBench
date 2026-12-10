@@ -21,7 +21,8 @@ Detectors do **not** read your labels, so you can run them before or after label
   make no factual claim and get score 0 without calling the detector (`--abstain-rule exact`, default).
   `--abstain-rule none` sends them to the detector too (HHEM will then flag most of them as hallucinated).
 - **Judge model.** Do not judge with the model that wrote the answers (Claude Haiku here). Use a different one
-  (`claude-sonnet-5-5`, `gpt-4o-mini`) and name it in the paper. The prompts are in the script and identical for English and Urdu.
+  (`claude-sonnet-5-5`, `gpt-4o-mini`) and name it in the paper. The paper used `gpt-6.2-astra` and `gpt-4o-mini`
+  (OpenAI); exact commands in `docs/reproduce.md`. The prompts are in the script and identical for English and Urdu.
 - **HHEM input.** Default `--hhem-input qa` sends "Question: ... Answer: ..." as the hypothesis, because a bare answer such
   as "1169" carries no meaning. `--hhem-input answer --name hhem_answer` gives the answer-only variant; report both if you like.
 - **RAGAS-style.** This is RAGAS's faithfulness method (split the answer into claims, check each against the passage)
